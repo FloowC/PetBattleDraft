@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Pet Battle Sessions</title>
+</head>
+<body>
+<h1>POC - Pet Battle Sessions</h1>
+
+My connectionId: <span id="connectionId"></span>
+
+
+<div id="newSession">
+    <button id="connectToNewSessionBtn">Connect to new session</button>
+    <br>
+    Current Session: <span id="currentSessionId"></span>
+</div>
+
+<div id="existingSession">
+    <label>
+        Session Id:
+        <input id="sessionId" type="text" />
+    </label>
+    <button id="connectToExistingSessionBtn">Connect to session</button>
+</div>
+
+<div id="playersInSession">
+    <span>Players in my session:</span>
+    <br>
+    <span id="listOfPlayersInSession"></span>
+</div>
+
+<!-- SignalR client library from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+
+<script>
+    // Create connection
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("https://localhost:7115/counterhub") // change port if needed
+        .build();
+
+    // Start connection
+    connection.start()
+        .then(() => console.log("Connected to SignalR"))
+        .then(() => document.getElementById("connectionId").textContent = connection.connectionId)
+        .catch(err => console.error(err.toString()));
+    
+    // Receive updates from server
+    connection.on("Error", function (value) {
+        console.log("Error: " + value.toString());
+    });
+    
+    connection.on("SuccessfullyConnected", function (value) {
+        document.getElementById("currentSessionId").textContent = value;
+    });
+
+    connection.on("PlayersInSession", function (value) {
+        document.getElementById("listOfPlayersInSession").innerHTML = value.join('<br>');
+    });
+    
+
+    // Button click handler
+    document.getElementById("connectToNewSessionBtn").addEventListener("click", function () {
+        connection.invoke("ConnectToNewSession")
+            .catch(err => console.error(err.toString()));
+    });
+
+    document.getElementById("connectToExistingSessionBtn").addEventListener("click", function () {
+        connection.invoke("ConnectToExistingSession", document.getElementById("sessionId").value)
+            .catch(err => console.error(err.toString()));
+    });
+    
+    function getAllPlayersInSession() {
+        connection.invoke("GetPlayersInSession")
+            .catch(err => console.error(err.toString()));
+    }
+    
+    // check players in session every 5 seconds
+    const checkInterval = setInterval(getAllPlayersInSession, 5000);
+    
+</script>
+</body>
+</html>

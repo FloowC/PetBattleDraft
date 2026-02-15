@@ -1,0 +1,6 @@
+@PetBattleDraft_HostAddress = http://localhost:5207
+
+GET {{PetBattleDraft_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
